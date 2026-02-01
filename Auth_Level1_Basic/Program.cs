@@ -6,10 +6,10 @@ using Microsoft.OpenApi.Models;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddDbContext<AppDbContext>(options =>options.UseSqlite("Data Source=users.db"));
+
+
 builder.Services.AddEndpointsApiExplorer();
-
-
-// SWAGGER CONFIG (Basic Auth)
 builder.Services.AddSwaggerGen(c =>
 {
     c.AddSecurityDefinition("basic", new OpenApiSecurityScheme
@@ -40,7 +40,22 @@ app.UseSwaggerUI();
 
 app.UseHttpsRedirection();
 
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+}
+
 app.UseMiddleware<SomeRandomMiddleware>();
+app.UseMiddleware<BasicAuthMiddleware>();
+
+using (var scope = app.Services.CreateScope())
+    {
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+}
+
+app.UseMiddleware<BasicAuthMiddleware>();
 
 app.MapControllers();
 
